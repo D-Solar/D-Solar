@@ -1,9 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
 import { getBlogImageSrc } from '@/lib/blogImage';
+import { getBlogBySlug } from '@/lib/blogQueries';
 
 interface BlogPost {
   id: string;
@@ -124,10 +124,7 @@ const toIsoString = (value: unknown) => {
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  await connectDB();
-
-  const blogDoc = await Blog.findOne({ slug })
-    .lean<Record<string, unknown> | null>();
+  const blogDoc = await getBlogBySlug(slug);
 
   if (!blogDoc) {
     notFound();

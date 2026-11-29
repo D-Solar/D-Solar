@@ -3,6 +3,7 @@ import Link from 'next/link';
 import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
 import { getBlogImageSrc } from '@/lib/blogImage';
+import { imageUrlWithoutData } from '@/lib/blogQueries';
 
 interface BlogPost {
   id: string;
@@ -69,13 +70,7 @@ export default async function Blogs() {
           shortDescription: 1,
           createdAt: 1,
           updatedAt: 1,
-          imageUrl: {
-            $cond: [
-              { $eq: [{ $substrCP: [{ $ifNull: ['$imageUrl', ''] }, 0, 5] }, 'data:'] },
-              'data:',
-              '$imageUrl',
-            ],
-          },
+          imageUrl: imageUrlWithoutData,
         },
       },
     ]);

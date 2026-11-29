@@ -58,6 +58,8 @@ const blogSchema = new mongoose.Schema<IBlog>({
 blogSchema.index({ category: 1 });
 blogSchema.index({ tags: 1 });
 blogSchema.index({ createdAt: -1 });
+// Related-posts queries on blog pages sort by updatedAt, then createdAt.
+blogSchema.index({ updatedAt: -1, createdAt: -1 });
 
 const Blog = mongoose.models.Blog || mongoose.model<IBlog>('Blog', blogSchema);
 

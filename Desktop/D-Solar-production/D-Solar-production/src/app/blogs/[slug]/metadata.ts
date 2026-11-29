@@ -1,7 +1,6 @@
 import { Metadata } from 'next';
-import connectDB from '@/lib/mongodb';
-import Blog from '@/models/Blog';
 import { getBlogImageSrc } from '@/lib/blogImage';
+import { getBlogBySlug } from '@/lib/blogQueries';
 
 interface BlogPost {
   _id: unknown;
@@ -32,8 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
 
   try {
-    await connectDB();
-    const blog = await Blog.findOne({ slug }).lean<BlogPost | null>();
+    const blog = (await getBlogBySlug(slug)) as unknown as BlogPost | null;
 
     if (!blog) {
       return {

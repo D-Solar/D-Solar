@@ -51,14 +51,34 @@ const toIsoString = (value: unknown) => {
 
 export default async function Blogs() {
   let blogs: BlogPost[] = [];
-  let error: string | null = null;
+  let loadFailed = false;
 
   try {
     await connectDB();
-    const posts = await Blog.find({}, 'title slug shortDescription imageUrl createdAt updatedAt')
-      .sort({ createdAt: -1 })
-      .limit(BLOGS_PAGE_LIMIT)
-      .lean<Array<Record<string, unknown>>>();
+    // Images are often stored inline as base64 data URLs (~700 KB each). Pulling
+    // them for 24 posts means ~16 MB per render, which times out on the database.
+    // The page only needs to know whether an image is a data URL (then it links to
+    // /blog-images/[id]), so the database returns just the "data:" prefix for those.
+    const posts = await Blog.aggregate<Record<string, unknown>>([
+      { $sort: { createdAt: -1 } },
+      { $limit: BLOGS_PAGE_LIMIT },
+      {
+        $project: {
+          title: 1,
+          slug: 1,
+          shortDescription: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          imageUrl: {
+            $cond: [
+              { $eq: [{ $substrCP: [{ $ifNull: ['$imageUrl', ''] }, 0, 5] }, 'data:'] },
+              'data:',
+              '$imageUrl',
+            ],
+          },
+        },
+      },
+    ]);
 
     blogs = posts.map((post) => {
       const id = String(post._id);
@@ -77,7 +97,17 @@ export default async function Blogs() {
       };
     });
   } catch (err) {
-    error = err instanceof Error ? err.message : 'An error occurred while loading blog posts.';
+    // Rethrow instead of rendering an error state: with ISR, a thrown render keeps
+    // serving the last good cached page, while a rendered error would get cached
+    // and shown to every visitor until the next successful regeneration.
+    console.error('Failed to load blog posts:', err);
+    // During `next build` there is no cached page to fall back to, and throwing
+    // would fail the deploy, so render a friendly placeholder; ISR replaces it
+    // with real posts on the first successful regeneration.
+    if (process.env.NEXT_PHASE !== 'phase-production-build') {
+      throw err;
+    }
+    loadFailed = true;
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://d-solar.asia';
@@ -120,9 +150,9 @@ export default async function Blogs() {
           </h1>
         </div>
         
-        {error ? (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded my-4" role="alert">
-            <p>{error}</p>
+        {loadFailed ? (
+          <div className="text-center py-8">
+            <p className="text-gray-500">Blog posts are temporarily unavailable. Please check back in a minute.</p>
           </div>
         ) : blogs.length === 0 ? (
           <div className="text-center py-8">

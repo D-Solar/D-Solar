@@ -17,7 +17,9 @@ const connectDB = async () => {
     const opts = {
       bufferCommands: true,
       maxPoolSize: 10,
-      serverSelectionTimeoutMS: 5000,
+      // Opening a new Atlas connection (every Vercel cold start) has taken >5 s,
+      // which failed requests outright; allow more time before giving up.
+      serverSelectionTimeoutMS: 10000,
       socketTimeoutMS: 45000,
       family: 4
     };

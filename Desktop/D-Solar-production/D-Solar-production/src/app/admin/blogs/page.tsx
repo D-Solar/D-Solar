@@ -64,8 +64,7 @@ export default function AdminBlogs() {
     
     setIsDebouncing(true); //Start debouncing
     const newOrder = sortOrder === -1? 1:-1; //Toggle the set order
-    setSortOrder(newOrder); //Update the set order in state
-    fetchBlogs(newOrder); //Fetch blogs with the new set order
+    setSortOrder(newOrder); //Update the set order in state; the effect on sortOrder refetches
     setTimeout(() => { //End debouncing after 500ms
       setIsDebouncing(false)
       const button = document.querySelector('.CreatedAtBtn');

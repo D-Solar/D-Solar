@@ -20,7 +20,7 @@ export default function RecentBlogs() {
   useEffect(() => {
     const fetchRecentBlogs = async () => {
       try {
-        const response = await fetch('/api/admin/blogs');
+        const response = await fetch('/api/admin/blogs?order=-1&limit=3');
 
         if (!response.ok) {
           throw new Error('Failed to fetch blog posts');
